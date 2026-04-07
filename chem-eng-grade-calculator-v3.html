@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEng ChemEng — Grade Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Fraunces:opsz,wght@9..144,300;9..144,400;9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0b0c0f;
+  --s1: #13151a;
+  --s2: #1a1d24;
+  --s3: #21252e;
+  --border: #2c3040;
+  --border2: #363c4e;
+  --text: #dde1ed;
+  --muted: #6b7289;
+  --muted2: #4a5068;
+  --accent: #b8f07a;
+  --blue: #78c8f5;
+  --amber: #f5c278;
+  --red: #f57878;
+  --purple: #b878f5;
+  --rad: 10px;
+  --rad-sm: 6px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  min-height: 100vh;
+  padding: 0 0 80px;
+}
+
+/* ── HEADER ── */
+.header {
+  background: linear-gradient(180deg, #0f1118 0%, transparent 100%);
+  border-bottom: 1px solid var(--border);
+  padding: 22px 28px 18px;
+  position: sticky; top: 0; z-index: 100;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.header-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.header h1 { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 400; color: var(--accent); letter-spacing: -0.3px; }
+.header-sub { color: var(--muted); font-size: 11px; margin-top: 1px; }
+.mode-toggle { display: flex; gap: 3px; background: var(--s2); border: 1px solid var(--border); border-radius: var(--rad); padding: 3px; }
+.mode-btn { background: none; border: none; border-radius: var(--rad-sm); color: var(--muted); cursor: pointer; font-family: 'DM Mono', monospace; font-size: 11px; padding: 6px 14px; transition: all 0.15s; white-space: nowrap; }
+.mode-btn.active { background: var(--s3); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.3); }
+.mode-btn:hover:not(.active) { color: var(--text); }
+
+.wrap { max-width: 1100px; margin: 0 auto; padding: 20px 28px; }
+
+/* ── DEGREE SUMMARY BAR ── */
+.degree-bar {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--rad);
+  padding: 18px 22px;
+  margin-bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 2fr;
+  gap: 16px;
+  align-items: center;
+}
+@media (max-width: 750px) { .degree-bar { grid-template-columns: 1fr 1fr; } }
+.dstat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+.dstat-val { font-family: 'Fraunces', serif; font-size: 24px; font-weight: 600; }
+.classification {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 10px; border-radius: 99px; font-size: 11px; font-weight: 500; margin-top: 4px;
+}
+.c-1st  { background: rgba(184,240,122,0.12); color: var(--accent); border: 1px solid rgba(184,240,122,0.25); }
+.c-21   { background: rgba(120,200,245,0.12); color: var(--blue);   border: 1px solid rgba(120,200,245,0.25); }
+.c-22   { background: rgba(245,194,120,0.12); color: var(--amber);  border: 1px solid rgba(245,194,120,0.25); }
+.c-3rd  { background: rgba(245,120,120,0.12); color: var(--red);    border: 1px solid rgba(245,120,120,0.25); }
+.c-none { background: rgba(107,114,137,0.12); color: var(--muted);  border: 1px solid rgba(107,114,137,0.25); }
+.progress-track { background: var(--border); border-radius: 99px; height: 5px; overflow: hidden; margin: 8px 0 5px; }
+.progress-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--blue), var(--accent)); transition: width 0.6s cubic-bezier(0.4,0,0.2,1); }
+.progress-text { font-size: 11px; color: var(--muted); }
+
+/* ── YEAR TABS ── */
+.tabs { display: flex; gap: 5px; margin-bottom: 16px; flex-wrap: wrap; }
+.tab { background: var(--s1); border: 1px solid var(--border); border-radius: var(--rad-sm); color: var(--muted); cursor: pointer; font-family: 'DM Mono', monospace; font-size: 12px; padding: 7px 16px; transition: all 0.15s; }
+.tab:hover { border-color: var(--border2); color: var(--text); }
+.tab.active { background: rgba(184,240,122,0.07); border-color: var(--accent); color: var(--accent); }
+.panel { display: none; }
+.panel.active { display: block; }
+
+/* ── YEAR HEADER ── */
+.year-header {
+  background: var(--s1); border: 1px solid var(--border); border-radius: var(--rad);
+  padding: 14px 18px; margin-bottom: 14px;
+  display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+}
+.yh-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+.yh-val { font-family: 'Fraunces', serif; font-size: 19px; margin-top: 2px; }
+
+/* ── MODULE TABLE ── */
+.table-wrap { overflow-x: auto; }
+
+/* KEY FIX: min-width on inputs so text doesn't jump off-screen */
+table.mt { width: 100%; border-collapse: separate; border-spacing: 0 4px; min-width: 860px; }
+table.mt thead th {
+  color: var(--muted2); font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em;
+  padding: 0 8px 6px; text-align: left; font-weight: 400; white-space: nowrap;
+}
+table.mt thead th small { display: block; font-size: 9px; color: var(--muted2); opacity: 0.65; text-transform: none; letter-spacing: 0; font-style: italic; margin-top: 1px; }
+table.mt tbody td {
+  background: var(--s1); padding: 7px 8px; vertical-align: middle;
+  border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+  transition: background 0.1s;
+}
+table.mt tbody td:first-child { border-left: 1px solid var(--border); border-radius: var(--rad) 0 0 var(--rad); }
+table.mt tbody td:last-child  { border-right: 1px solid var(--border); border-radius: 0 var(--rad) var(--rad) 0; }
+table.mt tbody tr:hover td { background: var(--s2); border-color: var(--border2); }
+
+.mod-name { font-size: 12px; line-height: 1.35; }
+.mod-code-input {
+  background: none; border: none; color: var(--muted); font-family: 'DM Mono', monospace;
+  font-size: 10px; width: 100%; outline: none; margin-top: 2px;
+  border-bottom: 1px solid transparent; transition: border-color 0.15s;
+}
+.mod-code-input:focus { border-bottom-color: var(--border2); color: var(--text); }
+.mod-name-input {
+  background: none; border: none; color: var(--text); font-family: 'DM Mono', monospace;
+  font-size: 12px; width: 100%; outline: none;
+  border-bottom: 1px solid transparent; transition: border-color 0.15s;
+}
+.mod-name-input:focus { border-bottom-color: var(--border2); }
+
+/* KEY FIX: number inputs with proper min-width so cursor stays visible */
+input.num {
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--rad-sm);
+  color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px;
+  padding: 5px 6px; width: 100%; min-width: 56px;
+  -moz-appearance: textfield; transition: border-color 0.15s;
+}
+input.num::-webkit-outer-spin-button,
+input.num::-webkit-inner-spin-button { -webkit-appearance: none; }
+input.num:focus { outline: none; border-color: var(--blue); background: var(--s2); }
+input.num.warn { border-color: var(--red); }
+input.num.ok   { border-color: rgba(184,240,122,0.4); }
+
+/* credits — select+input combo */
+.cr-wrap { display: flex; gap: 3px; align-items: center; }
+select.cr-sel {
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--rad-sm);
+  color: var(--text); font-family: 'DM Mono', monospace; font-size: 11px; padding: 4px 4px;
+  cursor: pointer; min-width: 42px;
+}
+select.cr-sel:focus { outline: none; border-color: var(--blue); }
+
+select.st-sel {
+  background: var(--bg); border: 1px solid var(--border); border-radius: var(--rad-sm);
+  color: var(--text); font-family: 'DM Mono', monospace; font-size: 11px; padding: 4px 5px;
+  cursor: pointer; width: 100%;
+}
+select.st-sel:focus { outline: none; border-color: var(--blue); }
+
+.grade-val { font-family: 'Fraunces', serif; font-size: 17px; text-align: right; }
+.grade-empty { color: var(--muted); font-size: 11px; text-align: right; display: block; }
+
+/* required grade */
+.req-val { font-family: 'Fraunces', serif; font-size: 15px; text-align: right; }
+.req-tag { font-size: 9px; color: var(--muted); text-align: right; }
+.req-easy { color: var(--accent); }
+.req-stretch { color: var(--amber); }
+.req-hard { color: var(--purple); }
+.req-imp { color: var(--red); }
+
+/* exam required */
+.exam-req { font-family: 'Fraunces', serif; font-size: 15px; text-align: right; }
+.exam-req-tag { font-size: 9px; color: var(--muted); text-align: right; }
+
+.split-warn { color: var(--red); font-size: 9px; margin-top: 1px; }
+
+.del-btn { background: none; border: none; color: var(--border2); cursor: pointer; font-size: 14px; padding: 2px 4px; transition: color 0.1s; line-height: 1; }
+.del-btn:hover { color: var(--red); }
+
+.add-btn {
+  background: none; border: 1px dashed var(--border); border-radius: var(--rad);
+  color: var(--muted); cursor: pointer; font-family: 'DM Mono', monospace; font-size: 12px;
+  margin-top: 6px; padding: 9px; text-align: center; transition: all 0.15s; width: 100%;
+}
+.add-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+.note-box {
+  background: rgba(120,200,245,0.05); border: 1px solid rgba(120,200,245,0.15);
+  border-radius: var(--rad-sm); padding: 9px 13px; font-size: 11px; color: var(--blue);
+  margin-bottom: 14px; line-height: 1.55;
+}
+.warn-box {
+  background: rgba(245,120,120,0.05); border: 1px solid rgba(245,120,120,0.15);
+  border-radius: var(--rad-sm); padding: 9px 13px; font-size: 11px; color: var(--red);
+  margin-bottom: 14px; line-height: 1.55;
+}
+
+/* ── TOOLTIP ── */
+[data-tip] { position: relative; cursor: help; }
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; bottom: 130%; left: 50%; transform: translateX(-50%);
+  background: var(--s3); border: 1px solid var(--border2); border-radius: var(--rad-sm);
+  color: var(--text); font-size: 10px; padding: 5px 9px; white-space: nowrap;
+  opacity: 0; pointer-events: none; transition: opacity 0.15s; z-index: 200;
+}
+[data-tip]:hover::after { opacity: 1; }
+
+/* ══════════════════════════════════════════════════════════
+   WHAT DO I NEED — TARGET MODE
+══════════════════════════════════════════════════════════ */
+#targetPanel { display: none; }
+#targetPanel.active { display: block; }
+#gradePanel.hidden { display: none; }
+
+.tgt-banner {
+  background: linear-gradient(135deg, rgba(184,240,122,0.05), rgba(120,200,245,0.05));
+  border: 1px solid var(--border);
+  border-radius: var(--rad);
+  padding: 18px 22px;
+  margin-bottom: 18px;
+}
+.tgt-banner h2 { font-family: 'Fraunces', serif; font-size: 17px; font-weight: 400; color: var(--accent); margin-bottom: 5px; }
+.tgt-banner p { color: var(--muted); font-size: 11px; line-height: 1.6; }
+
+/* known year inputs */
+.tgt-inputs {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px;
+  background: var(--s1); border: 1px solid var(--border); border-radius: var(--rad);
+  padding: 18px 20px; margin-bottom: 18px;
+}
+.ti label { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 6px; }
+.ti small { display: block; font-size: 10px; color: var(--muted2); margin-top: 4px; font-style: italic; }
+.ti input { width: 100%; }
+
+/* result cards — 3 col */
+.tgt-cards { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; margin-bottom: 20px; }
+@media (max-width: 650px) { .tgt-cards { grid-template-columns: 1fr; } }
+.tgt-card {
+  background: var(--s1); border: 1px solid var(--border); border-radius: var(--rad);
+  padding: 16px 18px;
+}
+.tgt-card .tc-year { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.tgt-card .tc-val { font-family: 'Fraunces', serif; font-size: 30px; line-height: 1; margin-bottom: 4px; }
+.tgt-card .tc-contrib { font-size: 11px; color: var(--muted); margin-bottom: 10px; }
+.tgt-card .tc-badge { font-size: 11px; padding: 4px 10px; border-radius: 99px; display: inline-block; }
+.tc-ok   { background: rgba(184,240,122,0.1); color: var(--accent); border: 1px solid rgba(184,240,122,0.2); }
+.tc-str  { background: rgba(245,194,120,0.1); color: var(--amber);  border: 1px solid rgba(245,194,120,0.2); }
+.tc-hard { background: rgba(184,120,245,0.1); color: var(--purple); border: 1px solid rgba(184,120,245,0.2); }
+.tc-imp  { background: rgba(245,120,120,0.1); color: var(--red);    border: 1px solid rgba(245,120,120,0.2); }
+.tc-known { background: rgba(120,200,245,0.1); color: var(--blue);  border: 1px solid rgba(120,200,245,0.2); }
+.tc-na   { background: rgba(107,114,137,0.1); color: var(--muted);  border: 1px solid rgba(107,114,137,0.2); }
+
+/* overall result */
+.tgt-overall {
+  background: var(--s1); border: 1px solid var(--border); border-radius: var(--rad);
+  padding: 16px 20px; margin-bottom: 20px;
+  display: flex; gap: 32px; align-items: center; flex-wrap: wrap;
+}
+.to-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 4px; }
+.to-val { font-family: 'Fraunces', serif; font-size: 28px; }
+
+/* scenario table */
+.sc-table { width: 100%; border-collapse: collapse; border-radius: var(--rad); overflow: hidden; border: 1px solid var(--border); }
+.sc-table th { background: var(--s2); color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 400; padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+.sc-table td { background: var(--s1); padding: 9px 14px; font-size: 12px; border-top: 1px solid var(--border); }
+.sc-table tr.highlight td { background: rgba(184,240,122,0.04); }
+.sc-table td:last-child { font-family: 'Fraunces', serif; font-size: 15px; text-align: right; }
+.sc-section-head td { background: var(--s3) !important; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: 0.07em; padding: 6px 14px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <h1>MEng ChemEng — Grade Calculator</h1>
+      <div class="header-sub">University of Nottingham · Y1: 0% · Y2: 20% · Y3: 40% · Y4: 40% · First Class ≥ 69.6%</div>
+    </div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="btnGrade" onclick="setMode('grade')">📊 My Grades</button>
+      <button class="mode-btn" id="btnTarget" onclick="setMode('target')">🎯 What Do I Need?</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- DEGREE SUMMARY BAR -->
+  <div class="degree-bar">
+    <div>
+      <div class="dstat-label">Overall Average</div>
+      <div class="dstat-val" id="dOverall" style="color:var(--muted)">—</div>
+      <div id="dClass" class="classification c-none">No data</div>
+    </div>
+    <div>
+      <div class="dstat-label">Credits Earned</div>
+      <div class="dstat-val" id="dEarned" style="color:var(--blue)">0</div>
+    </div>
+    <div>
+      <div class="dstat-label">Credits Total</div>
+      <div class="dstat-val" id="dTotal">0</div>
+    </div>
+    <div>
+      <div class="dstat-label">Modules Graded</div>
+      <div class="dstat-val" id="dGraded" style="color:var(--amber)">0</div>
+    </div>
+    <div>
+      <div class="dstat-label">Degree Progress</div>
+      <div class="progress-track"><div class="progress-fill" id="dProgBar" style="width:0%"></div></div>
+      <div class="progress-text" id="dProgText">0 / 480 credits</div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       MY GRADES MODE
+  ════════════════════════════════════════════ -->
+  <div id="gradePanel">
+    <div class="note-box">
+      <strong>How to use:</strong>
+      Enter your <strong>Coursework Grade (%)</strong> and/or <strong>Exam Grade (%)</strong> for each module — the <strong>Module Grade</strong> calculates automatically using the weightings.
+      The <strong>Needed for First</strong> column shows what an unscored module must achieve to keep your year average at ≥ 69.6%.
+      The <strong>Exam Needed</strong> column shows the exam mark required given your already-known coursework grade.
+      Module names, codes, and credits are all editable — click any field to change it.
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="showYear(1)">📗 Year 1</button>
+      <button class="tab" onclick="showYear(2)">📘 Year 2 ← now</button>
+      <button class="tab" onclick="showYear(3)">📙 Year 3</button>
+      <button class="tab" onclick="showYear(4)">📕 Year 4</button>
+    </div>
+
+    <div id="p1" class="panel active"></div>
+    <div id="p2" class="panel"></div>
+    <div id="p3" class="panel"></div>
+    <div id="p4" class="panel"></div>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       WHAT DO I NEED MODE
+  ════════════════════════════════════════════ -->
+  <div id="targetPanel">
+    <div class="tgt-banner">
+      <h2>🎯 What grades do I need for a First?</h2>
+      <p>
+        Enter any year averages you already know. Leave years blank that haven't happened yet.
+        The calculator projects the required average for each unknown year and shows how each scenario affects your final grade.
+        First Class threshold: ≥ 69.6% (rounds to 70%).
+      </p>
+    </div>
+
+    <!-- INPUTS -->
+    <div class="tgt-inputs">
+      <div class="ti">
+        <label data-tip="The weighted overall average you want to achieve">Overall Target (%)</label>
+        <input class="num" type="number" id="tgtOverall" value="69.6" min="0" max="100" step="0.1" oninput="calcTarget()">
+        <small>69.6% = First · 60% = 2:1 · 50% = 2:2</small>
+      </div>
+      <div class="ti">
+        <label data-tip="Your actual Year 2 average — leave blank if unknown">Year 2 Average (%) — if known</label>
+        <input class="num" type="number" id="tgtY2" placeholder="e.g. 68.5" min="0" max="100" step="0.1" oninput="calcTarget()">
+        <small>20% of degree · leave blank to project</small>
+      </div>
+      <div class="ti">
+        <label data-tip="Your actual Year 3 average — leave blank if not yet done">Year 3 Average (%) — if known</label>
+        <input class="num" type="number" id="tgtY3" placeholder="e.g. 72" min="0" max="100" step="0.1" oninput="calcTarget()">
+        <small>40% of degree · leave blank to project</small>
+      </div>
+      <div class="ti">
+        <label data-tip="Your actual Year 4 average — leave blank if not yet done">Year 4 Average (%) — if known</label>
+        <input class="num" type="number" id="tgtY4" placeholder="Leave blank" min="0" max="100" step="0.1" oninput="calcTarget()">
+        <small>40% of degree · leave blank to project</small>
+      </div>
+    </div>
+
+    <!-- PROJECTED OVERALL -->
+    <div class="tgt-overall" id="tgtOverallRow"></div>
+
+    <!-- YEAR CARDS -->
+    <div class="tgt-cards" id="tgtCards"></div>
+
+    <!-- FORMULA EXPLANATION -->
+    <div class="note-box" style="margin-bottom:18px">
+      <strong>How the projection works:</strong>
+      Overall = (Y2 × 20%) + (Y3 × 40%) + (Y4 × 40%).
+      For each <em>unknown</em> year, the calculator solves: <em>what average does this year need, given all other known/projected years?</em>
+      Unknown years are solved independently — if only Y2 is known, Y3 and Y4 are each shown as the average they'd individually need if the other also hit target.
+    </div>
+
+    <!-- SCENARIO TABLE -->
+    <div class="note-box" style="margin-bottom:10px"><strong>Scenario table</strong> — required Y3 & Y4 average (assuming Y3 = Y4) for different Year 2 outcomes. Target: <span id="tgtLabel">69.6%</span></div>
+    <table class="sc-table">
+      <thead>
+        <tr>
+          <th>Year 2 average</th>
+          <th>Y2 contribution (×20%)</th>
+          <th>Still needed from Y3+Y4 combined</th>
+          <th>Required Y3 & Y4 average (each)</th>
+        </tr>
+      </thead>
+      <tbody id="scenarioBody"></tbody>
+    </table>
+  </div>
+
+</div><!-- /wrap -->
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════════════════
+const W = { 1: 0, 2: 20, 3: 40, 4: 40 };
+const FIRST_THRESHOLD = 69.6; // actual UoN threshold
+const CREDIT_PRESETS = [5, 10, 15, 20, 30, 40, 60];
+
+// ══════════════════════════════════════════════════════════════════
+// DEFAULT DATA
+// ══════════════════════════════════════════════════════════════════
+const DEFAULTS = {
+  1: [
+    { n:'Fundamentals of Engineering Design',               c:'CHEE1001', cr:10, cw:null, cww:50, ex:null, exw:50, st:'Completed' },
+    { n:'Fluid Mechanics',                                   c:'CHEE1002', cr:20, cw:null, cww:30, ex:null, exw:70, st:'Completed' },
+    { n:'Chemistry for Engineers',                           c:'CHEE1003', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Completed' },
+    { n:'Process Engineering Principles',                    c:'CHEE1004', cr:20, cw:null, cww:30, ex:null, exw:70, st:'Completed' },
+    { n:'Mathematical Methods',                              c:'CHEE1005', cr:20, cw:null, cww:30, ex:null, exw:70, st:'Completed' },
+    { n:'Introductory Geology',                              c:'CHEE1006', cr:10, cw:null, cww:50, ex:null, exw:50, st:'Completed' },
+    { n:'Thermodynamics & Heat Transfer',                    c:'CHEE1007', cr:20, cw:null, cww:30, ex:null, exw:70, st:'Completed' },
+  ],
+  2: [
+    { n:'Advanced Mathematical Modelling',                   c:'CHEE2001', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Completed' },
+    { n:'Analytical Measurement',                            c:'CHEE2002', cr:10, cw:null, cww:50, ex:null, exw:50, st:'Completed' },
+    { n:'Chemical & Phase Equilibria',                       c:'CHEE2003', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Completed' },
+    { n:'Interfacial Chemistry',                             c:'CHEE2004', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Completed' },
+    { n:'Materials & Sustainable Processes',                 c:'CHEE2005', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Completed' },
+    { n:'Process Design & Control',                          c:'CHEE2006', cr:20, cw:null, cww:30, ex:null, exw:70, st:'In Progress' },
+    { n:'Process Engineering Project',                       c:'CHEE2048', cr:20, cw:null, cww:100,ex:null, exw:0,  st:'In Progress' },
+    { n:'Separation & Particle Technology',                  c:'CHEE2008', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Planned' },
+  ],
+  3: [
+    { n:'Biochemical Engineering',                           c:'CHEE3001', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Planned' },
+    { n:'Industrial Process Analysis',                       c:'CHEE3002', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Planned' },
+    { n:'Reactor Design & Process Control',                  c:'CHEE3003', cr:20, cw:null, cww:30, ex:null, exw:70, st:'Planned' },
+    { n:'Chemical Engineering Design Project',               c:'CHEE3004', cr:20, cw:null, cww:100,ex:null, exw:0,  st:'Planned' },
+    { n:'Process Engineering Laboratories',                  c:'CHEE3005', cr:10, cw:null, cww:100,ex:null, exw:0,  st:'Planned' },
+    { n:'Process Simulation',                                c:'CHEE3006', cr:10, cw:null, cww:50, ex:null, exw:50, st:'Planned' },
+    { n:'Multicomponent Separations',                        c:'CHEE3007', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Planned' },
+    { n:'Advanced Transport Phenomena',                      c:'CHEE3008', cr:10, cw:null, cww:30, ex:null, exw:70, st:'Planned' },
+  ],
+  4: [
+    { n:'MEng Individual Research Project',                  c:'CHEE4001', cr:60, cw:null, cww:100,ex:null, exw:0,  st:'Planned' },
+    { n:'Optional Module 1',                                 c:'TBC',      cr:20, cw:null, cww:50, ex:null, exw:50, st:'Planned' },
+    { n:'Optional Module 2',                                 c:'TBC',      cr:20, cw:null, cww:50, ex:null, exw:50, st:'Planned' },
+    { n:'Optional Module 3',                                 c:'TBC',      cr:20, cw:null, cww:50, ex:null, exw:50, st:'Planned' },
+  ],
+};
+
+// ══════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════
+let mods = {};
+let mode = 'grade';
+let activeYear = 2;
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('cemg_v5');
+    if (s) { mods = JSON.parse(s); return; }
+  } catch(e) {}
+  mods = {};
+  for (let y = 1; y <= 4; y++) mods[y] = DEFAULTS[y].map(m => ({...m}));
+}
+function save() {
+  try { localStorage.setItem('cemg_v5', JSON.stringify(mods)); } catch(e) {}
+}
+
+// ══════════════════════════════════════════════════════════════════
+// MATHS
+// ══════════════════════════════════════════════════════════════════
+function modGrade(m) {
+  const cww = +m.cww || 0, exw = +m.exw || 0;
+  const hasCW = m.cw !== null && m.cw !== '' && !isNaN(+m.cw);
+  const hasEX = m.ex !== null && m.ex !== '' && !isNaN(+m.ex);
+  if (!hasCW && !hasEX) return null;
+  const cw = +m.cw, ex = +m.ex;
+  if (hasCW && hasEX) return cw * cww / 100 + ex * exw / 100;
+  if (hasCW) return cww === 100 ? cw : cw * cww / 100;
+  return exw === 100 ? ex : ex * exw / 100;
+}
+
+function yearAvg(y) {
+  let wSum = 0, wCr = 0;
+  for (const m of mods[y] || []) {
+    const g = modGrade(m);
+    if (g !== null && m.st !== 'Planned') { wSum += g * m.cr; wCr += m.cr; }
+  }
+  return wCr ? wSum / wCr : null;
+}
+
+function overall() {
+  let s = 0, w = 0;
+  for (let y = 1; y <= 4; y++) {
+    if (!W[y]) continue;
+    const a = yearAvg(y);
+    if (a !== null) { s += a * W[y]; w += W[y]; }
+  }
+  return w ? s / w : null;
+}
+
+function clsInfo(g) {
+  if (g === null) return { label:'No data', cls:'c-none' };
+  if (g >= FIRST_THRESHOLD) return { label:'1st Class 🥇', cls:'c-1st' };
+  if (g >= 60) return { label:'2:1', cls:'c-21' };
+  if (g >= 50) return { label:'2:2', cls:'c-22' };
+  if (g >= 40) return { label:'3rd', cls:'c-3rd' };
+  return { label:'Below pass', cls:'c-3rd' };
+}
+
+function gColor(g) {
+  if (g === null) return 'var(--muted)';
+  if (g >= FIRST_THRESHOLD) return 'var(--accent)';
+  if (g >= 60) return 'var(--blue)';
+  if (g >= 50) return 'var(--amber)';
+  return 'var(--red)';
+}
+
+function f1(n) { return (n !== null && !isNaN(n)) ? (+n).toFixed(1) : null; }
+
+// Required module grade to hit yearTarget, given all other unscored modules also hit yearTarget
+function requiredModGrade(year, idx, yearTarget) {
+  const ms = mods[year];
+  const totalCr = ms.reduce((a, m) => a + (+m.cr || 0), 0);
+  let scoredSum = 0;
+  let unscoredCr = 0; // credits of modules (other than idx) with no grade
+  ms.forEach((m, i) => {
+    if (i === idx) return;
+    const g = modGrade(m);
+    if (g !== null && m.st !== 'Planned') {
+      scoredSum += g * (+m.cr || 0);
+    } else {
+      unscoredCr += (+m.cr || 0);
+    }
+  });
+  const thisCr = +ms[idx].cr || 0;
+  // yearTarget * totalCr = scoredSum + req * thisCr + yearTarget * unscoredCr
+  const req = (yearTarget * totalCr - scoredSum - yearTarget * unscoredCr) / thisCr;
+  return req;
+}
+
+// Required exam grade given coursework already known
+function requiredExamGrade(m, yearTarget, year, idx) {
+  const hasCW = m.cw !== null && m.cw !== '' && !isNaN(+m.cw);
+  if (!hasCW || +m.exw === 0) return null;
+  // First: what module grade does this module need?
+  const modNeeded = requiredModGrade(year, idx, yearTarget);
+  // Then: what exam grade achieves that given cw?
+  const req = (modNeeded - (+m.cw * +m.cww / 100)) / (+m.exw / 100);
+  return req;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// RENDER — SUMMARY BAR
+// ══════════════════════════════════════════════════════════════════
+function renderSummary() {
+  let totCr = 0, earnCr = 0, graded = 0;
+  for (let y = 1; y <= 4; y++) for (const m of mods[y] || []) {
+    totCr += (+m.cr || 0);
+    if (m.st === 'Completed') { earnCr += (+m.cr || 0); if (modGrade(m) !== null) graded++; }
+  }
+  const ov = overall(), ci = clsInfo(ov);
+  const pct = totCr ? Math.round(earnCr / totCr * 100) : 0;
+  el('dOverall').textContent = ov !== null ? f1(ov) + '%' : '—';
+  el('dOverall').style.color = gColor(ov);
+  const ct = el('dClass'); ct.textContent = ci.label; ct.className = 'classification ' + ci.cls;
+  el('dEarned').textContent = earnCr;
+  el('dTotal').textContent = totCr;
+  el('dGraded').textContent = graded;
+  el('dProgBar').style.width = pct + '%';
+  el('dProgText').textContent = `${earnCr} / ${totCr} credits · ${pct}%`;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// RENDER — YEAR PANEL
+// ══════════════════════════════════════════════════════════════════
+function renderYear(y) {
+  const ya = yearAvg(y), ci = clsInfo(ya);
+  const totCr = mods[y].reduce((a, m) => a + (+m.cr || 0), 0);
+  const earnCr = mods[y].filter(m => m.st === 'Completed').reduce((a, m) => a + (+m.cr || 0), 0);
+
+  // Warn if year credits ≠ 120
+  const crWarn = (totCr !== 120 && totCr !== 0)
+    ? `<div class="warn-box">⚠ Year ${y} total credits = ${totCr} (expected 120). Add or adjust modules to correct.</div>`
+    : '';
+
+  let html = `
+  <div class="year-header">
+    <div>
+      <div class="yh-label">Year ${y} Average</div>
+      <div class="yh-val" style="color:${gColor(ya)}">${ya !== null ? f1(ya) + '%' : '—'}</div>
+    </div>
+    <div>
+      <div class="yh-label">Classification</div>
+      <div style="margin-top:4px"><span class="classification ${ci.cls}">${ci.label}</span></div>
+    </div>
+    <div>
+      <div class="yh-label">Credits</div>
+      <div class="yh-val" style="font-size:16px"><span style="color:var(--accent)">${earnCr}</span><span style="color:var(--muted)"> / ${totCr}</span></div>
+    </div>
+    <div>
+      <div class="yh-label" data-tip="This year's contribution to your final degree grade">Degree Weight</div>
+      <div class="yh-val" style="font-size:16px;color:${W[y] ? 'var(--text)' : 'var(--muted)'}">${W[y]}%${y === 1 ? ' (unweighted)' : ''}</div>
+    </div>
+    <div>
+      <div class="yh-label" data-tip="Grade needed to hit First Class threshold (69.6%) in this year">Year Target (1st)</div>
+      <div class="yh-val" style="font-size:16px;color:var(--amber)">69.6%</div>
+    </div>
+  </div>
+  ${y === 1 ? '<div class="note-box">Year 1 is unweighted — it must be passed but does not count toward your classification. Enter grades for your own records.</div>' : ''}
+  ${crWarn}
+  <div class="table-wrap"><table class="mt"><thead><tr>
+    <th style="min-width:180px">Module <small>click name/code to edit</small></th>
+    <th style="min-width:70px"><span data-tip="Credits this module is worth — pick a preset or type any value">Credits</span></th>
+    <th style="min-width:70px"><span data-tip="Your coursework component score (%)">CW Grade<br><small>(%)</small></span></th>
+    <th style="min-width:64px"><span data-tip="What % of the module mark comes from coursework — adjusting this auto-updates exam weighting">CW Wt<br><small>(%)</small></span></th>
+    <th style="min-width:70px"><span data-tip="Your exam component score (%)">Exam Grade<br><small>(%)</small></span></th>
+    <th style="min-width:64px"><span data-tip="What % of the module mark comes from the exam — adjusting this auto-updates coursework weighting">Exam Wt<br><small>(%)</small></span></th>
+    <th style="min-width:90px">Status</th>
+    <th style="min-width:72px;text-align:right"><span data-tip="Auto-calculated from your grades and weightings">Module<br>Grade (%)</span></th>
+    <th style="min-width:80px;text-align:right"><span data-tip="Grade this module needs to keep your year average at ≥ 69.6%, assuming all other unscored modules also hit 69.6%">Needed<br>for 1st</span></th>
+    <th style="min-width:80px;text-align:right"><span data-tip="The exam mark needed (given your known coursework grade) to achieve a First in this module">Exam Needed<br>for 1st</span></th>
+    <th style="width:28px"></th>
+  </tr></thead><tbody>`;
+
+  mods[y].forEach((m, i) => {
+    const g = modGrade(m);
+    const cww = +m.cww || 0, exw = +m.exw || 0;
+    const splitOk = Math.abs(cww + exw - 100) < 0.5;
+
+    // Needed for First (overall module grade)
+    let reqHtml = '<span style="color:var(--muted);display:block;text-align:right">—</span>';
+    if (y > 1 && g === null) {
+      const req = requiredModGrade(y, i, FIRST_THRESHOLD);
+      const rc = req <= FIRST_THRESHOLD ? 'req-easy' : req <= 80 ? 'req-stretch' : req <= 100 ? 'req-hard' : 'req-imp';
+      const rl = req > 100 ? '>100%' : f1(req) + '%';
+      reqHtml = `<div class="req-val ${rc}">${rl}</div><div class="req-tag">module avg</div>`;
+    }
+
+    // Exam grade needed (given CW known)
+    let examReqHtml = '<span style="color:var(--muted);display:block;text-align:right">—</span>';
+    if (y > 1 && exw > 0) {
+      const hasCW = m.cw !== null && m.cw !== '' && !isNaN(+m.cw);
+      if (hasCW) {
+        const er = requiredExamGrade(m, FIRST_THRESHOLD, y, i);
+        if (er !== null) {
+          const ec = er < 0 ? 'req-easy' : er <= FIRST_THRESHOLD ? 'req-easy' : er <= 80 ? 'req-stretch' : er <= 100 ? 'req-hard' : 'req-imp';
+          const el_txt = er < 0 ? 'Already achieved!' : er > 100 ? '>100%' : f1(er) + '%';
+          examReqHtml = `<div class="exam-req ${ec}">${el_txt}</div><div class="exam-req-tag">in exam</div>`;
+        }
+      }
+    }
+
+    const crOptions = CREDIT_PRESETS.map(v =>
+      `<option value="${v}" ${+m.cr === v ? 'selected' : ''}>${v}</option>`
+    ).join('');
+    const isCustomCr = !CREDIT_PRESETS.includes(+m.cr);
+
+    html += `<tr>
+      <td>
+        <input class="mod-name-input" type="text" value="${esc(m.n)}"
+          onchange="updateField(${y},${i},'n',this.value)" onblur="save()">
+        <input class="mod-code-input" type="text" value="${esc(m.c)}"
+          placeholder="code" onchange="updateField(${y},${i},'c',this.value)" onblur="save()">
+      </td>
+      <td>
+        <div class="cr-wrap">
+          <select class="cr-sel" onchange="updateCr(${y},${i},this.value)">
+            ${crOptions}
+            <option value="custom" ${isCustomCr ? 'selected' : ''}>other</option>
+          </select>
+          ${isCustomCr
+            ? `<input class="num" type="number" min="1" max="120" style="width:52px"
+                value="${m.cr}" oninput="updateField(${y},${i},'cr',this.value)">`
+            : ''}
+        </div>
+      </td>
+      <td>
+        <input class="num${(m.cw !== null && m.cw !== '') ? ' ok' : ''}" type="number"
+          min="0" max="100" step="0.1" placeholder="—"
+          value="${m.cw !== null ? m.cw : ''}"
+          oninput="updateGrade(${y},${i},'cw',this.value)">
+      </td>
+      <td>
+        <input class="num${splitOk ? '' : ' warn'}" type="number"
+          min="0" max="100" step="5" value="${cww}"
+          oninput="updateWt(${y},${i},'cww',this.value)">
+        ${!splitOk ? `<div class="split-warn">must = 100%</div>` : ''}
+      </td>
+      <td>
+        <input class="num${(m.ex !== null && m.ex !== '') ? ' ok' : ''}" type="number"
+          min="0" max="100" step="0.1" placeholder="—"
+          value="${m.ex !== null ? m.ex : ''}"
+          oninput="updateGrade(${y},${i},'ex',this.value)">
+      </td>
+      <td>
+        <input class="num${splitOk ? '' : ' warn'}" type="number"
+          min="0" max="100" step="5" value="${exw}"
+          oninput="updateWt(${y},${i},'exw',this.value)">
+      </td>
+      <td>
+        <select class="st-sel" onchange="updateField(${y},${i},'st',this.value)">
+          <option ${m.st === 'Planned'     ? 'selected' : ''}>Planned</option>
+          <option ${m.st === 'In Progress' ? 'selected' : ''}>In Progress</option>
+          <option ${m.st === 'Completed'   ? 'selected' : ''}>Completed</option>
+        </select>
+      </td>
+      <td style="text-align:right">
+        ${g !== null
+          ? `<div class="grade-val" style="color:${gColor(g)}">${f1(g)}%</div>`
+          : `<span class="grade-empty">—</span>`}
+      </td>
+      <td>${reqHtml}</td>
+      <td>${examReqHtml}</td>
+      <td><button class="del-btn" onclick="delMod(${y},${i})" title="Remove">×</button></td>
+    </tr>`;
+  });
+
+  html += `</tbody></table></div>
+  <button class="add-btn" onclick="addMod(${y})">+ Add module to Year ${y}</button>`;
+
+  document.getElementById('p' + y).innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// RENDER — TARGET MODE
+// ══════════════════════════════════════════════════════════════════
+function calcTarget() {
+  const tgt = parseFloat(document.getElementById('tgtOverall').value) || FIRST_THRESHOLD;
+  el('tgtLabel').textContent = tgt + '%';
+
+  const rawY2 = document.getElementById('tgtY2').value.trim();
+  const rawY3 = document.getElementById('tgtY3').value.trim();
+  const rawY4 = document.getElementById('tgtY4').value.trim();
+  const y2 = rawY2 !== '' ? +rawY2 : null;
+  const y3 = rawY3 !== '' ? +rawY3 : null;
+  const y4 = rawY4 !== '' ? +rawY4 : null;
+
+  // Weights as decimals
+  const w2 = 0.20, w3 = 0.40, w4 = 0.40;
+
+  // Known contribution so far
+  let knownContrib = 0, knownW = 0;
+  if (y2 !== null) { knownContrib += y2 * w2; knownW += w2; }
+  if (y3 !== null) { knownContrib += y3 * w3; knownW += w3; }
+  if (y4 !== null) { knownContrib += y4 * w4; knownW += w4; }
+
+  // For each unknown year, solve independently assuming other unknowns hit the target
+  function projYear(thisW, otherUnknowns) {
+    // otherUnknowns: array of {w, val} — val=null means also unknown → assume they hit 'tgt'
+    let fixed = knownContrib;
+    let fixedW = knownW;
+    otherUnknowns.forEach(({wt, val}) => {
+      if (val !== null) { /* already in knownContrib */ }
+      else { fixed += tgt * wt; fixedW += wt; }
+    });
+    const rem = tgt - knownContrib;
+    // simpler: needed = (tgt - fixed_without_this) / thisW
+    // "fixed_without_this" = knownContrib + sum(other_unknowns × tgt)
+    let otherUnknownContrib = 0;
+    otherUnknowns.forEach(({wt, val}) => { if (val === null) otherUnknownContrib += tgt * wt; });
+    const needed = (tgt - knownContrib - otherUnknownContrib) / thisW;
+    return needed;
+  }
+
+  const proj2 = y2 !== null ? null : projYear(w2, [{wt:w3,val:y3},{wt:w4,val:y4}]);
+  const proj3 = y3 !== null ? null : projYear(w3, [{wt:w2,val:y2},{wt:w4,val:y4}]);
+  const proj4 = y4 !== null ? null : projYear(w4, [{wt:w2,val:y2},{wt:w3,val:y3}]);
+
+  // Projected overall: use known values + proj values for unknowns
+  const use2 = y2 !== null ? y2 : proj2;
+  const use3 = y3 !== null ? y3 : proj3;
+  const use4 = y4 !== null ? y4 : proj4;
+  const projOverall = (use2 !== null ? use2*w2 : 0) + (use3 !== null ? use3*w3 : 0) + (use4 !== null ? use4*w4 : 0);
+  const allKnown = y2!==null && y3!==null && y4!==null;
+
+  // Overall row
+  const oci = clsInfo(allKnown ? projOverall : null);
+  el('tgtOverallRow').innerHTML = `
+    <div>
+      <div class="to-label">Projected Overall</div>
+      <div class="to-val" style="color:${gColor(projOverall)}">${projOverall.toFixed(1)}%</div>
+    </div>
+    <div>
+      <div class="to-label">Target</div>
+      <div class="to-val" style="color:var(--amber)">${tgt}%</div>
+    </div>
+    <div>
+      <div class="to-label">Gap</div>
+      <div class="to-val" style="color:${projOverall>=tgt?'var(--accent)':'var(--red)'}">${projOverall>=tgt?'✓ On track':'−'+(tgt-projOverall).toFixed(1)+'%'}</div>
+    </div>
+    <div>
+      <div class="to-label">Formula</div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:4px">
+        (Y2×20%) + (Y3×40%) + (Y4×40%)<br>
+        = ${use2!==null?`${f1(use2)}×20%`:'?'} + ${use3!==null?`${f1(use3)}×40%`:'?'} + ${use4!==null?`${f1(use4)}×40%`:'?'}<br>
+        = ${projOverall.toFixed(1)}%
+      </div>
+    </div>`;
+
+  // Year cards
+  function mkCard(year, knownVal, projVal, wDecimal) {
+    const wPct = Math.round(wDecimal * 100);
+    if (knownVal !== null) {
+      const contrib = knownVal * wDecimal;
+      const ci = clsInfo(knownVal);
+      return `<div class="tgt-card">
+        <div class="tc-year">Year ${year} — Known</div>
+        <div class="tc-val" style="color:${gColor(knownVal)}">${f1(knownVal)}%</div>
+        <div class="tc-contrib">Contributes ${contrib.toFixed(1)}% of overall · weight ${wPct}%</div>
+        <span class="tc-badge tc-known">${ci.label}</span>
+      </div>`;
+    }
+    if (projVal === null) {
+      return `<div class="tgt-card">
+        <div class="tc-year">Year ${year} — Projected</div>
+        <div class="tc-val" style="color:var(--muted)">—</div>
+        <div class="tc-contrib">Weight ${wPct}% of degree</div>
+        <span class="tc-badge tc-na">Cannot project yet</span>
+      </div>`;
+    }
+    const n = projVal;
+    const bclass = n > 100 ? 'tc-imp' : n > 85 ? 'tc-hard' : n > tgt ? 'tc-str' : 'tc-ok';
+    const blabel = n > 100 ? 'Not achievable this way' : n > 85 ? 'Very challenging' : n > tgt ? 'Achievable stretch' : '✓ Achievable';
+    const contrib = n * wDecimal;
+    return `<div class="tgt-card">
+      <div class="tc-year">Year ${year} — Required</div>
+      <div class="tc-val" style="color:${n>100?'var(--red)':n>85?'var(--purple)':n>tgt?'var(--amber)':'var(--accent)'}">
+        ${n > 100 ? '> 100%' : f1(n) + '%'}
+      </div>
+      <div class="tc-contrib">Would contribute ${n<=100?contrib.toFixed(1)+'%':' N/A'} · weight ${wPct}%</div>
+      <span class="tc-badge ${bclass}">${blabel}</span>
+    </div>`;
+  }
+
+  el('tgtCards').innerHTML =
+    mkCard(2, y2, proj2, w2) +
+    mkCard(3, y3, proj3, w3) +
+    mkCard(4, y4, proj4, w4);
+
+  // Scenario table — varies Y2 from 55–80, shows required Y3=Y4
+  let rows = '';
+  const bands = [
+    { label: 'Below First territory', min: 55, max: 63 },
+    { label: 'Borderline / Lower First', min: 63, max: 68 },
+    { label: 'Solid First range', min: 68, max: 80 },
+  ];
+  const points = [55,58,60,62,63,64,65,66,67,68,69,69.6,70,71,72,73,74,75,77,80];
+  let lastBand = '';
+  points.forEach(y2v => {
+    const contrib = y2v * w2;
+    const needed34 = (tgt - contrib) / (w3 + w4); // Y3=Y4=x, solve x
+    const feasible = needed34 >= 0 && needed34 <= 100;
+    const color = needed34 >= tgt ? 'var(--accent)' : needed34 >= 60 ? 'var(--amber)' : needed34 >= 0 ? 'var(--blue)' : 'var(--red)';
+    const isTarget = Math.abs(y2v - 69.6) < 0.05;
+    const isEntered = y2 !== null && Math.abs(y2v - y2) < 0.1;
+    rows += `<tr ${isTarget||isEntered ? 'class="highlight"' : ''}>
+      <td style="${isTarget?'color:var(--accent)':isEntered?'color:var(--blue)':''}">
+        ${y2v}%${isTarget ? ' ← First floor' : isEntered ? ' ← your input' : ''}
+      </td>
+      <td>${contrib.toFixed(1)}%</td>
+      <td>${feasible ? (tgt - contrib).toFixed(1) + '%' : '—'}</td>
+      <td style="color:${color}">${feasible ? needed34.toFixed(1) + '%' : '> 100% — impossible'}</td>
+    </tr>`;
+  });
+  el('scenarioBody').innerHTML = rows;
+}
+
+// ══════════════════════════════════════════════════════════════════
+// UPDATE HANDLERS
+// ══════════════════════════════════════════════════════════════════
+function updateGrade(y, i, field, val) {
+  mods[y][i][field] = val === '' ? null : val;
+  save(); renderAll();
+}
+
+function updateWt(y, i, field, val) {
+  const v = parseFloat(val) || 0;
+  mods[y][i][field] = v;
+  // auto-balance the other side
+  if (field === 'cww') mods[y][i].exw = Math.max(0, Math.min(100, 100 - v));
+  else                 mods[y][i].cww = Math.max(0, Math.min(100, 100 - v));
+  save(); renderAll();
+}
+
+function updateField(y, i, field, val) {
+  if (field === 'cr') mods[y][i].cr = +val || 10;
+  else mods[y][i][field] = val;
+  // don't re-render on every keystroke for text fields — only save
+  save();
+  if (field === 'cr' || field === 'st') renderAll();
+  else renderSummary(); // just update top bar, table stays stable
+}
+
+function updateCr(y, i, val) {
+  if (val === 'custom') {
+    mods[y][i].cr = 15; // default for custom — user will edit
+  } else {
+    mods[y][i].cr = +val;
+  }
+  save(); renderAll();
+}
+
+function delMod(y, i) {
+  if (!confirm('Remove this module?')) return;
+  mods[y].splice(i, 1);
+  save(); renderAll();
+}
+
+function addMod(y) {
+  mods[y].push({ n: 'New Module', c: '', cr: 10, cw: null, cww: 50, ex: null, exw: 50, st: 'Planned' });
+  save(); renderAll(); showYear(y);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════════════════════════════
+function el(id) { return document.getElementById(id); }
+function esc(s) { return String(s || '').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+
+function showYear(y) {
+  activeYear = y;
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el('p' + y).classList.add('active');
+  document.querySelectorAll('.tab')[y - 1].classList.add('active');
+}
+
+function setMode(m) {
+  mode = m;
+  el('btnGrade').classList.toggle('active', m === 'grade');
+  el('btnTarget').classList.toggle('active', m === 'target');
+  el('gradePanel').classList.toggle('hidden', m !== 'grade');
+  el('targetPanel').classList.toggle('active', m === 'target');
+  if (m === 'target') calcTarget();
+}
+
+function renderAll() {
+  for (let y = 1; y <= 4; y++) renderYear(y);
+  renderSummary();
+  if (mode === 'target') calcTarget();
+}
+
+// ══════════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════════
+loadState();
+renderAll();
+showYear(2);
+</script>
+</body>
+</html>
